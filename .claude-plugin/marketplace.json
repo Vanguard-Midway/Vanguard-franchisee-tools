@@ -1,0 +1,12 @@
+{
+  "name": "vanguard-franchisee-tools",
+  "description": "Optional tools for Vanguard Cleaning Systems franchise owners to use in their own Claude account",
+  "owner": { "name": "Vanguard Cleaning Systems" },
+  "plugins": [
+    {
+      "name": "crew-check-in",
+      "source": "./plugins/crew-check-in",
+      "description": "Crew check-in pages for each account you service, and a weekly summary for your customer"
+    }
+  ]
+}
