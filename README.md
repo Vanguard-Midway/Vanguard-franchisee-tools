@@ -30,4 +30,5 @@ Do not add anything to this repository that reads Vanguard's Salesforce or conta
 
 ## Change log
 
+- 1.0.1: test update to confirm installed copies refresh. No change to how the skills work.
 - 1.0.0: first version. Check-in pages with a weekly summary view, closet QR sign, weekly customer summary PDF and Monday run.
