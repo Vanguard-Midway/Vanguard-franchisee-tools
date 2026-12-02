@@ -15,7 +15,7 @@ You need a paid Claude account.
 
 1. In Claude, open **Customize** in the left sidebar, then the **Plugins** tab.
 2. Click **Add**, then **Add marketplace**, then **Add from a repository**.
-3. Enter this repository as `OWNER/vanguard-franchisee-tools`.
+3. Enter this repository as `Vanguard-Midway/Vanguard-franchisee-tools`.
 4. Add the **crew-check-in** plugin.
 
 Then open your Vanguard account brief and press **Create crew check-in** on an account.
