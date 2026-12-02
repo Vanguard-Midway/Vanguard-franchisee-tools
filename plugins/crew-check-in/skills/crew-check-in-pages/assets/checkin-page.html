@@ -25,6 +25,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--body)}
 button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
@@ -78,7 +79,7 @@ textarea{min-height:80px;resize:vertical}
 .hist .p{grid-column:1/-1;font-size:14px;color:var(--muted)}
 details.panel summary{cursor:pointer;font:700 18px/1.2 var(--display);color:var(--head)}
 details.panel ul{margin:10px 0 0;padding-left:20px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);border-radius:10px;padding:4px}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:var(--soft);border-radius:10px;padding:4px}
 .tabs a{text-align:center;padding:9px 6px;border-radius:8px;font-weight:700;color:var(--muted);text-decoration:none}
 .tabs a[aria-current="page"]{background:var(--surface);color:var(--head);box-shadow:0 0 0 1px var(--line)}
 .stack{display:flex;flex-direction:column;gap:14px}
@@ -93,11 +94,19 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 .wkday h3{font:700 16px/1.2 var(--display);margin:0 0 6px}
 .wkday .lab{font:700 13px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 0 0}
 #copyBox{width:100%;min-height:120px;margin-top:10px}
+.sign{text-align:center}
+.sign .scan{font:700 28px/1.1 var(--display);color:var(--head);margin:0 0 4px}
+.sign .qrbox{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0}
+.sign .qrbox img{display:block;width:min(260px,62vw);height:auto}
+.sign .url{font-size:14px;overflow-wrap:anywhere;margin:0}
+.sign .row{justify-content:center;margin-top:14px}
+@media print{body{background:#fff}.mast,.tabs,#status,#viewIn,#viewWk,.noprint{display:none!important}
+  #viewSign{display:flex!important}.sign{border:0}.sign .qrbox img{width:3.6in}.sign .scan{font-size:40px;color:#000}.sign h2{font-size:26px;color:#000}}
 @media (max-width:420px){.cols{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 
-<script type="application/json" id="cfg">{"business":"Your Cleaning Business","account":"Sample Office","address":"100 Main St, Springfield, OH 45502","days":["Mon","Wed","Fri"],"frequency":"3x per week","time":"After 6:00 PM","areas":["Lobby and reception","Offices","Restrooms","Break room"],"ref":""}</script>
+<script type="application/json" id="cfg">{"business":"Your Cleaning Business","account":"Sample Office","address":"100 Main St, Springfield, OH 45502","days":["Mon","Wed","Fri"],"frequency":"3x per week","time":"After 6:00 PM","areas":["Lobby and reception","Offices","Restrooms","Break room"],"ref":"","link":"","qr":""}</script>
 
 <header class="mast"><div class="in">
   <p class="eyebrow" id="biz"></p>
@@ -108,7 +117,20 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 <main class="wrap">
   <div id="status" class="note" hidden></div>
 
-  <nav class="tabs" aria-label="View"><a href="#checkin" id="tabIn">Check in</a><a href="#week" id="tabWk">Weekly summary</a></nav>
+  <nav class="tabs" aria-label="View"><a href="#checkin" id="tabIn">Check in</a><a href="#week" id="tabWk">Weekly summary</a><a href="#sign" id="tabSg" hidden>Crew sign</a></nav>
+
+  <div class="stack" id="viewSign" hidden>
+    <section class="panel sign">
+      <p class="scan">Scan to check in</p>
+      <h2 id="sgAcct" style="margin:0"></h2>
+      <p class="muted" id="sgAddr" style="margin:4px 0 0"></p>
+      <div class="qrbox" id="sgQrBox" hidden><img id="sgQr" alt="QR code that opens this check-in page"></div>
+      <p class="muted noprint" id="sgHow" style="margin:0 0 8px">Post this where your crew will see it on arrival, such as inside the cleaning closet. Scanning it opens this page.</p>
+      <p class="url" id="sgUrl"></p>
+      <div class="row noprint"><button type="button" class="btn solid" id="sgPrint">Print this sign</button><button type="button" class="btn" id="sgCopy">Copy the page link</button></div>
+      <p class="muted noprint" id="sgMsg" style="margin:10px 0 0" aria-live="polite"></p>
+    </section>
+  </div>
 
   <div class="stack" id="viewWk" hidden>
     <div class="row wkrow"><button type="button" class="btn" id="wkPrev">Previous week</button><button type="button" class="btn" id="wkNext">Next week</button></div>
@@ -311,10 +333,23 @@ function renderWeek(){
   else if(rows.querySelector("td:not([colspan])"))c.appendChild(h("p",{class:"done",text:"Complete: every scheduled day has times and photos."}));
   $("wkNotesBox").hidden=!anyN;$("wkPhotosBox").hidden=!anyP;
 }
-function route(){var wk=location.hash==="#week"||(!location.hash&&!S.canWrite);
-  $("viewWk").hidden=!wk;$("viewIn").hidden=wk;
-  if(wk){$("tabWk").setAttribute("aria-current","page");$("tabIn").removeAttribute("aria-current");}
-  else{$("tabIn").setAttribute("aria-current","page");$("tabWk").removeAttribute("aria-current");}}
+/* ---- crew sign view: the QR code for this page, so the sign lives with the page ---- */
+function okLink(u){return /^https:\/\/[^\s"'<>]+$/.test(str(u))}
+function okQr(u){return /^data:image\/(svg\+xml|png)[;,]/.test(str(u))}
+var HAS_SIGN=okLink(CFG.link);
+function renderSign(){
+  $("tabSg").hidden=!HAS_SIGN;if(!HAS_SIGN)return;
+  $("sgAcct").textContent=str(CFG.account);$("sgAddr").textContent=str(CFG.address);$("sgAddr").hidden=!CFG.address;
+  $("sgUrl").textContent=str(CFG.link);
+  if(okQr(CFG.qr)){$("sgQr").src=CFG.qr;$("sgQrBox").hidden=false;}
+  else{$("sgHow").textContent="The QR code has not been added to this page yet. Ask Claude to add the crew sign to this check-in page.";$("sgPrint").hidden=true;}
+}
+function route(){var sg=HAS_SIGN&&location.hash==="#sign",wk=!sg&&(location.hash==="#week"||(!location.hash&&!S.canWrite));
+  $("viewSign").hidden=!sg;$("viewWk").hidden=!wk;$("viewIn").hidden=wk||sg;
+  [["tabIn",!wk&&!sg],["tabWk",wk],["tabSg",sg]].forEach(function(t){if(t[1])$(t[0]).setAttribute("aria-current","page");else $(t[0]).removeAttribute("aria-current");});}
+$("sgPrint").addEventListener("click",function(){try{window.print();}catch(e){}$("sgMsg").textContent="If nothing opened, use your browser's Print, or take a screenshot of this sign and print that.";});
+$("sgCopy").addEventListener("click",function(){var m=$("sgMsg"),t=str(CFG.link);
+  try{navigator.clipboard.writeText(t).then(function(){m.textContent="Link copied.";},function(){m.textContent="Select the link above and copy it.";});}catch(e){m.textContent="Select the link above and copy it.";}});
 window.addEventListener("hashchange",route);
 $("wkPrev").addEventListener("click",function(){S.wk=addDays(S.wk,-7);renderWeek()});
 $("wkNext").addEventListener("click",function(){S.wk=addDays(S.wk,7);renderWeek()});
@@ -372,7 +407,7 @@ $("copyBtn").addEventListener("click",function(){
 });
 
 /* ---- start ---- */
-S.day=today();renderHead();render();route();
+S.day=today();renderHead();renderSign();render();route();
 function start(){
   if(!window.claude||!window.claude.use){setStatus("Open this page in Claude to check in.");return;}
   Promise.all([window.claude.use("db"),window.claude.use("assets"),window.claude.use("user")]).then(function(r){
