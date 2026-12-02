@@ -1,0 +1,394 @@
+<title>Sample Office Check-In</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one thumb-sized action at the top (check in / check out), the day's photos under it, history last. */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --ink:#212121; --muted:#5a6470; --line:#dde2e8;
+  --go:#002f5d; --stop:#822433; --head:#002f5d; --link:#2b6aa3; --gold:#c39e6d; --focus:#387ab7;
+  --ok-bg:#e3f2e9; --ok-ink:#1c6238; --warn-bg:#fdf1dc; --warn-ink:#7a4a00; --soft:#eceff3;
+  --display:"Archivo","Arial Narrow",Arial,sans-serif; --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f151c; --surface:#18212b; --ink:#eef1f4; --muted:#a4aebb; --line:#2b3745;
+    --go:#2f6ea8; --stop:#b23b52; --head:#a9cdf0; --link:#7fb4e6;
+    --ok-bg:#15301f; --ok-ink:#8fd3a8; --warn-bg:#3a2c10; --warn-ink:#f0cc8a; --soft:#222d39;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f151c; --surface:#18212b; --ink:#eef1f4; --muted:#a4aebb; --line:#2b3745;
+  --go:#2f6ea8; --stop:#b23b52; --head:#a9cdf0; --link:#7fb4e6;
+  --ok-bg:#15301f; --ok-ink:#8fd3a8; --warn-bg:#3a2c10; --warn-ink:#f0cc8a; --soft:#222d39;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--body)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.mast{background:#002f5d;color:#fff;border-bottom:4px solid #c39e6d}
+.in{max-width:640px;margin:0 auto;padding-block:18px 16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.eyebrow{font:600 13px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:#d9c3a3;margin:0 0 8px}
+h1{font:700 26px/1.12 var(--display);margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.mast .addr{margin:6px 0 0;color:#d5dfea;font-size:15px}
+.wrap{max-width:640px;margin:0 auto;padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{font:700 18px/1.2 var(--display);color:var(--head);margin:0 0 10px}
+.note{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:10px 14px}
+.muted{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dayrow{justify-content:space-between}
+.dayname{font:700 20px/1.2 var(--display);margin:0}
+.dayrow input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0}
+.big{display:block;width:100%;border:0;border-radius:12px;padding:22px 16px;font:700 24px/1 var(--display);color:#fff;cursor:pointer;background:var(--go)}
+.big.out{background:var(--stop)}
+.big[disabled]{opacity:.5;cursor:default}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
+.times div{background:var(--soft);border-radius:8px;padding:10px 12px}
+.times dt{font-size:14px;color:var(--muted)}
+.times dd{margin:2px 0 0;font:700 22px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.done{background:var(--ok-bg);color:var(--ok-ink);border-radius:8px;padding:10px 14px;font-weight:600;margin:0}
+.clock{display:flex;flex-direction:column;gap:12px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer}
+.btn.solid{background:var(--go);border-color:var(--go);color:#fff}
+.btn[disabled]{opacity:.5;cursor:default}
+.link{all:unset;cursor:pointer;color:var(--link);text-decoration:underline;text-underline-offset:2px}
+.fix{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fix label,.field{display:flex;flex-direction:column;gap:4px;font-weight:600;min-width:0}
+.fix input,textarea{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:400;width:100%;min-width:0}
+textarea{min-height:80px;resize:vertical}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cols>div{min-width:0}
+.cols h3{font:700 14px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.add{display:block;text-align:center;border:2px dashed var(--line);border-radius:10px;padding:14px 8px;font-weight:700;color:var(--link);cursor:pointer}
+.add:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.add input{position:absolute;width:1px;height:1px;opacity:0}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}
+.thumbs figure{margin:0;font-size:13px;color:var(--muted)}
+.thumbs img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--soft)}
+.thumbs button{all:unset;cursor:pointer;color:var(--link);text-decoration:underline}
+.hist{list-style:none;margin:0;padding:0}
+.hist li+li{border-top:1px solid var(--line)}
+.hist button{all:unset;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:10px 0;box-sizing:border-box}
+.hist button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hist .d{font-weight:700}
+.hist .t{font-variant-numeric:tabular-nums;text-align:right}
+.hist .p{grid-column:1/-1;font-size:14px;color:var(--muted)}
+details.panel summary{cursor:pointer;font:700 18px/1.2 var(--display);color:var(--head)}
+details.panel ul{margin:10px 0 0;padding-left:20px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);border-radius:10px;padding:4px}
+.tabs a{text-align:center;padding:9px 6px;border-radius:8px;font-weight:700;color:var(--muted);text-decoration:none}
+.tabs a[aria-current="page"]{background:var(--surface);color:var(--head);box-shadow:0 0 0 1px var(--line)}
+.stack{display:flex;flex-direction:column;gap:14px}
+.wkrow{justify-content:space-between}
+.wkrow h2{margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font:700 13px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;background:var(--soft)}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.gaps{margin:0;padding-left:20px}
+.wkday+.wkday{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.wkday h3{font:700 16px/1.2 var(--display);margin:0 0 6px}
+.wkday .lab{font:700 13px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 0 0}
+#copyBox{width:100%;min-height:120px;margin-top:10px}
+@media (max-width:420px){.cols{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<script type="application/json" id="cfg">{"business":"Your Cleaning Business","account":"Sample Office","address":"100 Main St, Springfield, OH 45502","days":["Mon","Wed","Fri"],"frequency":"3x per week","time":"After 6:00 PM","areas":["Lobby and reception","Offices","Restrooms","Break room"],"ref":""}</script>
+
+<header class="mast"><div class="in">
+  <p class="eyebrow" id="biz"></p>
+  <h1 id="acct"></h1>
+  <p class="addr" id="addr"></p>
+</div></header>
+
+<main class="wrap">
+  <div id="status" class="note" hidden></div>
+
+  <nav class="tabs" aria-label="View"><a href="#checkin" id="tabIn">Check in</a><a href="#week" id="tabWk">Weekly summary</a></nav>
+
+  <div class="stack" id="viewWk" hidden>
+    <div class="row wkrow"><button type="button" class="btn" id="wkPrev">Previous week</button><button type="button" class="btn" id="wkNext">Next week</button></div>
+    <section class="panel">
+      <h2 id="wkTitle"></h2>
+      <div id="wkCheck"></div>
+      <div class="scroll" style="margin-top:12px"><table><thead><tr><th scope="col">Day</th><th scope="col">Arrived</th><th scope="col">Left</th><th scope="col">On site</th></tr></thead><tbody id="wkRows"></tbody></table></div>
+    </section>
+    <section class="panel" id="wkNotesBox" hidden><h2>Notes from the crew</h2><div id="wkNotes"></div></section>
+    <section class="panel" id="wkPhotosBox" hidden><h2>Before and after</h2><div id="wkPhotos"></div></section>
+  </div>
+
+  <div class="stack" id="viewIn">
+  <div class="row dayrow">
+    <p class="dayname" id="dayName"></p>
+    <div class="row">
+      <button type="button" class="btn" id="todayBtn" hidden>Back to today</button>
+      <input type="date" id="dayPick" aria-label="Pick a different day">
+    </div>
+  </div>
+
+  <section class="panel clock" aria-live="polite">
+    <p class="muted" id="sched" style="margin:0"></p>
+    <button type="button" class="big" id="bigBtn" disabled>Check in</button>
+    <p class="done" id="doneMsg" hidden></p>
+    <dl class="times">
+      <div><dt>Checked in</dt><dd id="tIn">--</dd></div>
+      <div><dt>Checked out</dt><dd id="tOut">--</dd></div>
+    </dl>
+    <div><button type="button" class="link" id="fixToggle">Forgot to tap? Enter the times</button></div>
+    <div id="fixBox" hidden>
+      <div class="fix">
+        <label for="fixIn">Check-in time<input type="time" id="fixIn"></label>
+        <label for="fixOut">Check-out time<input type="time" id="fixOut"></label>
+      </div>
+      <div class="row" style="margin-top:10px"><button type="button" class="btn solid" id="fixSave">Save times</button><span class="muted" id="fixMsg"></span></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Photos for this day</h2>
+    <p class="muted" id="photoNote" style="margin:0 0 10px">Add them now or later. Pick the day at the top to add photos you forgot.</p>
+    <div class="cols">
+      <div><h3>Before</h3>
+        <label class="add" for="fBefore">Add before photos<input type="file" id="fBefore" accept="image/*" multiple></label>
+        <div class="thumbs" id="thBefore"></div></div>
+      <div><h3>After</h3>
+        <label class="add" for="fAfter">Add after photos<input type="file" id="fAfter" accept="image/*" multiple></label>
+        <div class="thumbs" id="thAfter"></div></div>
+    </div>
+    <p class="muted" id="upMsg" style="margin:10px 0 0" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <label class="field" for="noteBox">Note for this day (optional)
+      <textarea id="noteBox" placeholder="Anything worth telling the customer, such as a spill you handled or a supply running low."></textarea></label>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn solid" id="noteSave">Save note</button><span class="muted" id="noteMsg"></span></div>
+  </section>
+
+  <details class="panel" id="areasBox" hidden><summary>Areas to clean</summary><ul id="areas"></ul></details>
+
+  <section class="panel">
+    <h2>Recent days</h2>
+    <p class="muted" id="histEmpty" style="margin:0">Nothing recorded yet. Tap Check in when you arrive and this list starts filling in.</p>
+    <ul class="hist" id="hist"></ul>
+    <div class="row" style="margin-top:12px"><button type="button" class="btn" id="copyBtn" hidden>Copy the last 7 days</button><span class="muted" id="copyMsg"></span></div>
+    <textarea id="copyBox" readonly hidden aria-label="Last 7 days of check-ins"></textarea>
+  </section>
+  </div>
+</main>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var CFG={};try{CFG=JSON.parse($("cfg").textContent)||{}}catch(e){}
+var S={canWrite:true,wk:null,db:null,assets:null,visits:{},extra:{},day:null,loaded:false,q:Promise.resolve(),autoPicked:false};
+function arr(v){return Array.isArray(v)?v:[]}
+function str(v){return v==null?"":String(v)}
+function pad(n){return (n<10?"0":"")+n}
+function dayKey(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function stamp(d){return dayKey(d)+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
+function parse(s){var m=/^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(str(s));return m?new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)):null}
+function today(){return dayKey(new Date())}
+function fmtTime(s){var d=parse(s);return d&&str(s).length>10?d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"--"}
+function fmtDay(k,long){var d=parse(k);return d?d.toLocaleDateString("en-US",long?{weekday:"long",month:"long",day:"numeric"}:{weekday:"short",month:"short",day:"numeric"}):str(k)}
+function dur(a,b){var x=parse(a),y=parse(b);if(!x||!y)return "";var m=Math.round((y-x)/6e4);if(m<0)return "";return (m>=60?Math.floor(m/60)+"h ":"")+(m%60)+"m"}
+function visit(k){return S.visits[k]||S.extra[k]||{date:k,before:[],after:[]}}
+function okId(id){return /^[A-Za-z0-9_-]{8,64}$/.test(str(id))}
+function h(tag,attrs){var e=document.createElement(tag),k,i;if(attrs)for(k in attrs){if(attrs[k]==null||attrs[k]===false)continue;
+  if(k==="class")e.className=attrs[k];else if(k==="text")e.textContent=attrs[k];else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k]===true?"":attrs[k]);}
+  function add(c){if(!c)return;if(Array.isArray(c))c.forEach(add);else e.appendChild(typeof c==="string"?document.createTextNode(c):c)}
+  for(i=2;i<arguments.length;i++)add(arguments[i]);return e}
+function setStatus(m){var s=$("status");s.hidden=!m;s.textContent=m||""}
+
+/* A night clean can run past midnight: keep yesterday's open check-in as the active day. */
+function openDay(){var y=new Date();y.setDate(y.getDate()-1);var k=dayKey(y),v=S.visits[k],t=S.visits[today()];
+  if(t&&t.checkIn)return null;if(v&&v.checkIn&&!v.checkOut){var d=parse(v.checkIn);if(d&&(new Date()-d)<18*36e5)return k}return null}
+function activeDay(){return openDay()||today()}
+
+function save(k,patch){
+  var v=Object.assign({},visit(k),patch,{date:k,updatedAt:stamp(new Date())});
+  v.before=arr(v.before);v.after=arr(v.after);
+  S.visits[k]=v;S.extra[k]=v;
+  render();
+  if(!S.db)return Promise.reject(new Error("no db"));
+  var p=S.q.then(function(){return S.db.doc("visits/"+k).set(v)});
+  S.q=p.catch(function(){});
+  p.catch(function(){setStatus("That did not save. Check your connection and try again.")});
+  return p;
+}
+
+function renderHead(){
+  $("biz").textContent=str(CFG.business);$("biz").hidden=!CFG.business;
+  $("acct").textContent=str(CFG.account)||"Check-in";
+  $("addr").textContent=str(CFG.address);$("addr").hidden=!CFG.address;
+  var a=arr(CFG.areas);$("areasBox").hidden=!a.length;var ul=$("areas");ul.textContent="";
+  a.forEach(function(x){ul.appendChild(h("li",{text:str(x)}))});
+}
+function render(){
+  var k=S.day,v=visit(k),isToday=k===today(),act=k===activeDay(),can=!!S.db&&S.loaded&&S.canWrite;
+  $("dayName").textContent=(isToday?"Today, ":"")+fmtDay(k,true);
+  $("todayBtn").hidden=act;$("dayPick").value=k;$("dayPick").max=today();
+  var sch=[];if(arr(CFG.days).length)sch.push("Scheduled: "+CFG.days.join(", "));if(CFG.time)sch.push(str(CFG.time));
+  $("sched").textContent=sch.join(" · ");$("sched").hidden=!sch.length;
+  var b=$("bigBtn"),done=$("doneMsg");
+  $("tIn").textContent=fmtTime(v.checkIn);$("tOut").textContent=fmtTime(v.checkOut);
+  if(act&&!v.checkOut&&S.canWrite){b.hidden=false;b.disabled=!can;b.textContent=v.checkIn?"Check out":"Check in";b.className="big"+(v.checkIn?" out":"");}
+  else b.hidden=true;
+  if(v.checkIn&&v.checkOut){done.hidden=false;var t=dur(v.checkIn,v.checkOut);done.textContent="Done for this day."+(t?" Time on site: "+t+".":"");}
+  else if(!act&&!v.checkIn){done.hidden=false;done.textContent="No check-in recorded for this day.";}
+  else done.hidden=true;
+  $("fixSave").disabled=!can;$("fixToggle").hidden=!S.canWrite;$("noteSave").hidden=!S.canWrite;$("noteBox").readOnly=!S.canWrite;
+  if(document.activeElement!==$("noteBox"))$("noteBox").value=str(v.note);
+  $("noteSave").disabled=!can;
+  var noPhotos=!S.assets||!can;$("fBefore").disabled=noPhotos;$("fAfter").disabled=noPhotos;
+  thumbs("before","thBefore",v);thumbs("after","thAfter",v);
+  renderHist();renderWeek();
+}
+function thumbs(kind,elId,v){
+  var el=$(elId);el.textContent="";
+  arr(v[kind]).forEach(function(p,i){
+    if(!p||!okId(p.id))return;
+    var rm=h("button",{type:"button",text:"Remove",hidden:!S.canWrite});
+    rm.addEventListener("click",function(){
+      if(rm.dataset.sure){var list=arr(visit(S.day)[kind]).filter(function(x){return x.id!==p.id});var patch={};patch[kind]=list;
+        save(S.day,patch).then(function(){if(S.assets)S.assets.delete(p.id).catch(function(){})},function(){});}
+      else{rm.dataset.sure="1";rm.textContent="Tap again to remove";}
+    });
+    el.appendChild(h("figure",null,h("a",{href:"/_blob/"+p.id,target:"_blank",rel:"noopener"},h("img",{src:"/_blob/"+p.id,alt:(kind==="before"?"Before":"After")+" photo "+(i+1),loading:"lazy"})),
+      h("figcaption",null,(p.at?fmtTime(p.at)+" · ":""),rm)));
+  });
+}
+function allDays(){var m=Object.assign({},S.extra,S.visits);return Object.keys(m).map(function(k){return m[k]}).filter(function(v){return v&&(v.checkIn||arr(v.before).length||arr(v.after).length||v.note)}).sort(function(a,b){return str(b.date).localeCompare(str(a.date))})}
+function line(v){var nb=arr(v.before).length,na=arr(v.after).length,p=[];
+  p.push(nb+" before, "+na+" after photo"+(na===1?"":"s"));if(v.note)p.push("Note: "+str(v.note));return p.join(" · ")}
+function renderHist(){
+  var L=allDays().slice(0,14),ul=$("hist");ul.textContent="";$("histEmpty").hidden=L.length>0||!S.loaded;$("copyBtn").hidden=!L.length;
+  L.forEach(function(v){
+    var t=v.checkIn?fmtTime(v.checkIn)+" to "+(v.checkOut?fmtTime(v.checkOut):"…"):"No times";
+    ul.appendChild(h("li",null,h("button",{type:"button","aria-current":v.date===S.day?"true":null,onclick:function(){pick(v.date)}},
+      h("span",{class:"d",text:fmtDay(v.date)}),h("span",{class:"t",text:t}),h("span",{class:"p",text:line(v)}))));
+  });
+}
+function pick(k){
+  if(!/^\d{4}-\d\d-\d\d$/.test(k)||k>today())return;
+  S.day=k;$("fixBox").hidden=true;$("fixMsg").textContent="";$("noteMsg").textContent="";render();window.scrollTo(0,0);
+  if(S.db&&!S.visits[k]&&!S.extra[k])S.db.doc("visits/"+k).get().then(function(s){if(s.exists){S.extra[k]=s.data();if(S.day===k)render();}},function(){});
+}
+
+/* ---- weekly summary view: what the customer summary will show, plus what is missing ---- */
+var DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function monday(k){var d=parse(k);d.setDate(d.getDate()-((d.getDay()+6)%7));return dayKey(d)}
+function addDays(k,n){var d=parse(k);d.setDate(d.getDate()+n);return dayKey(d)}
+function defaultWeek(){var t=today(),m=monday(t);return parse(t).getDay()===1?addDays(m,-7):m}
+function photoRow(label,list){var ok=arr(list).filter(function(p){return p&&okId(p.id)});if(!ok.length)return null;
+  return h("div",null,h("p",{class:"lab",text:label}),h("div",{class:"thumbs"},ok.map(function(p,i){
+    return h("figure",null,h("a",{href:"/_blob/"+p.id,target:"_blank",rel:"noopener"},h("img",{src:"/_blob/"+p.id,alt:label+" photo "+(i+1),loading:"lazy"})),p.at?h("figcaption",{text:fmtTime(p.at)}):null)})))}
+function renderWeek(){
+  if(!S.wk)S.wk=defaultWeek();
+  var start=S.wk,end=addDays(start,6),t=today(),rows=$("wkRows"),gaps=[],notes=$("wkNotes"),photos=$("wkPhotos"),anyN=false,anyP=false,i;
+  $("wkTitle").textContent="Week of "+fmtDay(start)+" to "+fmtDay(end);
+  $("wkNext").disabled=addDays(start,7)>t;
+  rows.textContent="";notes.textContent="";photos.textContent="";
+  for(i=0;i<7;i++){var k=addDays(start,i),v=visit(k),sched=arr(CFG.days).indexOf(DN[parse(k).getDay()])>-1;
+    var has=v.checkIn||arr(v.before).length||arr(v.after).length||v.note;
+    if(sched&&k<=t&&!v.checkIn)gaps.push(fmtDay(k)+": scheduled day with no check-in");
+    if(v.checkIn&&!v.checkOut&&k!==activeDay())gaps.push(fmtDay(k)+": no check-out time");
+    if(v.checkIn&&!arr(v.before).length&&!arr(v.after).length)gaps.push(fmtDay(k)+": no photos");
+    if(!has&&!sched)continue;
+    rows.appendChild(h("tr",null,h("td",{text:fmtDay(k)}),h("td",{text:v.checkIn?fmtTime(v.checkIn):"--"}),h("td",{text:v.checkOut?fmtTime(v.checkOut):"--"}),h("td",{text:dur(v.checkIn,v.checkOut)||"--"})));
+    if(v.note){anyN=true;notes.appendChild(h("p",{style:"margin:0 0 6px"},h("strong",{text:fmtDay(k)+": "}),str(v.note)));}
+    var pb=photoRow("Before",v.before),pa=photoRow("After",v.after);
+    if(pb||pa){anyP=true;photos.appendChild(h("div",{class:"wkday"},h("h3",{text:fmtDay(k,true)}),pb,pa));}
+  }
+  if(!rows.firstChild)rows.appendChild(h("tr",null,h("td",{colspan:"4",class:"muted",text:S.loaded?"Nothing recorded this week.":"Loading\u2026"})));
+  var c=$("wkCheck");c.textContent="";
+  if(!S.loaded){}
+  else if(gaps.length){c.appendChild(h("p",{class:"note",style:"margin:0 0 8px",text:"Missing from this week:"}));c.appendChild(h("ul",{class:"gaps"},gaps.map(function(g){return h("li",{text:g})})));}
+  else if(rows.querySelector("td:not([colspan])"))c.appendChild(h("p",{class:"done",text:"Complete: every scheduled day has times and photos."}));
+  $("wkNotesBox").hidden=!anyN;$("wkPhotosBox").hidden=!anyP;
+}
+function route(){var wk=location.hash==="#week"||(!location.hash&&!S.canWrite);
+  $("viewWk").hidden=!wk;$("viewIn").hidden=wk;
+  if(wk){$("tabWk").setAttribute("aria-current","page");$("tabIn").removeAttribute("aria-current");}
+  else{$("tabIn").setAttribute("aria-current","page");$("tabWk").removeAttribute("aria-current");}}
+window.addEventListener("hashchange",route);
+$("wkPrev").addEventListener("click",function(){S.wk=addDays(S.wk,-7);renderWeek()});
+$("wkNext").addEventListener("click",function(){S.wk=addDays(S.wk,7);renderWeek()});
+
+/* ---- actions ---- */
+$("bigBtn").addEventListener("click",function(){
+  var k=S.day,v=visit(k),now=stamp(new Date());
+  save(k,v.checkIn?{checkOut:now}:{checkIn:now}).catch(function(){});
+});
+$("todayBtn").addEventListener("click",function(){pick(activeDay())});
+$("dayPick").addEventListener("change",function(){if(this.value)pick(this.value)});
+$("fixToggle").addEventListener("click",function(){var b=$("fixBox"),v=visit(S.day);b.hidden=!b.hidden;
+  if(!b.hidden){$("fixIn").value=v.checkIn?str(v.checkIn).slice(11,16):"";$("fixOut").value=v.checkOut?str(v.checkOut).slice(11,16):"";$("fixIn").focus();}});
+$("fixSave").addEventListener("click",function(){
+  var a=$("fixIn").value,b=$("fixOut").value,k=S.day,msg=$("fixMsg");
+  if(!a){msg.textContent="Enter the check-in time.";return;}
+  var patch={checkIn:k+"T"+a,checkOut:null};
+  if(b){var od=k;if(b<a){var n=parse(k);n.setDate(n.getDate()+1);od=dayKey(n);}patch.checkOut=od+"T"+b;}
+  msg.textContent="Saving…";save(k,patch).then(function(){msg.textContent="Saved.";},function(){msg.textContent="";});
+});
+$("noteSave").addEventListener("click",function(){var m=$("noteMsg");m.textContent="Saving…";
+  save(S.day,{note:$("noteBox").value.trim()}).then(function(){m.textContent="Saved.";},function(){m.textContent="";});});
+
+function shrink(file){ /* phone photos are large; resize so storage lasts */
+  return new Promise(function(res){var img=new Image(),url=URL.createObjectURL(file);
+    img.onload=function(){var s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");
+      c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      c.toBlob(function(b){res(b||file)},"image/jpeg",0.82);};
+    img.onerror=function(){URL.revokeObjectURL(url);res(file)};img.src=url;});
+}
+function addPhotos(kind,input){
+  var files=Array.prototype.slice.call(input.files||[],0,10),k=S.day,msg=$("upMsg"),n=0,failed=0;
+  if(!files.length||!S.assets)return;
+  var p=Promise.resolve();
+  files.forEach(function(f){p=p.then(function(){n++;msg.textContent="Uploading photo "+n+" of "+files.length+"…";return shrink(f)})
+    .then(function(b){return S.assets.upload(b,{type:b.type||"image/jpeg"})})
+    .then(function(r){var rec={id:r.id,at:stamp(new Date())};if(f.lastModified)rec.taken=stamp(new Date(f.lastModified));
+      var patch={};patch[kind]=arr(visit(k)[kind]).concat([rec]);return save(k,patch);})
+    .catch(function(e){failed++;if(e&&(e.code==="quota_or_state"))msg.dataset.full="1";});});
+  p.then(function(){input.value="";
+    msg.textContent=msg.dataset.full?"Photo storage for this page is full. Remove old photos or ask Claude to start a new page.":failed?(failed+" photo"+(failed>1?"s":"")+" did not upload. Try again."):(files.length+" photo"+(files.length>1?"s":"")+" added.");});
+}
+$("fBefore").addEventListener("change",function(){addPhotos("before",this)});
+$("fAfter").addEventListener("change",function(){addPhotos("after",this)});
+
+$("copyBtn").addEventListener("click",function(){
+  var cut=new Date();cut.setDate(cut.getDate()-6);var from=dayKey(cut);
+  var L=allDays().filter(function(v){return v.date>=from}).reverse();
+  var out=[str(CFG.account)+(CFG.address?" · "+str(CFG.address):""),""];
+  L.forEach(function(v){out.push(fmtDay(v.date)+": "+(v.checkIn?"in "+fmtTime(v.checkIn)+", out "+(v.checkOut?fmtTime(v.checkOut)+" ("+dur(v.checkIn,v.checkOut)+")":"not recorded"):"no times recorded")+" · "+line(v))});
+  if(!L.length)out.push("No check-ins in the last 7 days.");
+  var text=out.join("\n"),box=$("copyBox"),m=$("copyMsg");
+  function fallback(){box.value=text;box.hidden=false;box.focus();box.select();m.textContent="Select the text and copy it.";}
+  try{navigator.clipboard.writeText(text).then(function(){m.textContent="Copied.";},fallback);}catch(e){fallback();}
+});
+
+/* ---- start ---- */
+S.day=today();renderHead();render();route();
+function start(){
+  if(!window.claude||!window.claude.use){setStatus("Open this page in Claude to check in.");return;}
+  Promise.all([window.claude.use("db"),window.claude.use("assets"),window.claude.use("user")]).then(function(r){
+    S.db=r[0];S.assets=r[1];
+    if(r[2]&&r[2].can)Promise.resolve(r[2].can("data.write")).then(function(x){if(x===false){S.canWrite=false;setStatus("You can view this page. Checking in is for the crew it was shared with.");render();route();}},function(){});
+    if(!S.db){setStatus("Sign in to Claude on this phone to check in.");return;}
+    if(!S.assets){$("fBefore").parentNode.hidden=true;$("fAfter").parentNode.hidden=true;$("photoNote").textContent="Photo upload is not turned on for your access to this page. Ask the owner to check how it was shared with you.";}
+    var timer=setTimeout(function(){if(!S.loaded)setStatus("Still connecting. Check-in turns on as soon as the page is connected.");},10000);
+    S.db.collection("visits").orderBy("date","desc").limit(60).onSnapshot(function(snap){
+      clearTimeout(timer);var m={};snap.docs.forEach(function(d){var v=d.data();if(v){v.date=v.date||d.id;m[d.id]=v;}});
+      S.visits=m;if(!S.loaded){S.loaded=true;setStatus(null);}
+      if(!S.autoPicked){S.autoPicked=true;var o=openDay();if(o)S.day=o;}
+      render();
+    },function(){clearTimeout(timer);setStatus("This page lost its connection. Close it and open it again.");});
+  },function(){setStatus("This page can't connect right now. Close it and open it again.");});
+}
+start();
+})();
+</script>
